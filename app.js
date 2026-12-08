@@ -1,4 +1,4 @@
-/* Autel de Prière Familial — application, version 30 créée le 03/12/26 (verrouillage automatique dès que le téléphone se verrouille ; v29 du 02/12/26 : page « Bénédictions ») */
+/* Autel de Prière Familial — application, version 31 créée le 03/12/26 (mot de passe une fois tous les 30 jours, plus de verrouillage automatique ; v29 du 02/12/26 : page « Bénédictions ») */
 (()=>{
 /* ================= Données ================= */
 const DAYS=['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'];
@@ -797,27 +797,19 @@ document.addEventListener('keydown',e=>{if(e.target.id==='chEdT'){if(e.key==='En
 
 /* ================= Verrou : mot de passe d'ouverture ================= */
 let unlocked=false,hiddenAt=0;
-/* v30 du 03/12/26 : verrouillage dès que le téléphone se verrouille (par défaut) + après inactivité */
-const LOCK_OPTS=[[0,'Dès que le téléphone se verrouille'],[1,'Après 1 min'],[5,'Après 5 min'],[15,'Après 15 min'],[60,'Après 1 h']];
-const IDLE_OPTS=[[0,'Jamais'],[2,'Après 2 min sans toucher'],[5,'Après 5 min sans toucher'],[10,'Après 10 min sans toucher'],[30,'Après 30 min sans toucher']];
-const lockDelay=()=>{const v=ls.get('apg_lockmin2',0);return LOCK_OPTS.some(o=>o[0]===v)?v:0};
-const idleDelay=()=>{const v=ls.get('apg_idlemin',10);return IDLE_OPTS.some(o=>o[0]===v)?v:10};
-let lastAct=Date.now(),lastTick=Date.now();
-['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
-function autoLock(why){if(!unlocked||!CFG||CFG.jeton===undefined)return;showLock('enter',why)}
-function markHidden(){if(!hiddenAt)hiddenAt=Date.now()}
-window.addEventListener('pagehide',markHidden);document.addEventListener('freeze',markHidden);
-/* Certains téléphones mettent l'appli en sommeil sans prévenir : un « trou » dans l'horloge veut dire que l'écran s'est éteint. */
-setInterval(()=>{const now=Date.now(),gap=now-lastTick;lastTick=now;if(!unlocked)return;
-  if(gap>45000&&gap>=lockDelay()*60000){autoLock('Appli verrouillée : le téléphone s’est mis en veille.');return}
-  const idle=idleDelay();if(idle&&!document.hidden&&!run.on&&now-lastAct>=idle*60000)autoLock('Appli verrouillée après '+idle+' min sans activité.');
-},10000);
+/* v31 du 03/12/26 : mot de passe demandé une fois tous les 30 jours sur chaque appareil ; l'appli ne se verrouille plus toute seule (téléphone verrouillé, appli en arrière-plan) */
+const PWD_JOURS=30,PWD_MS=PWD_JOURS*864e5;
+const unlockAt=()=>{const v=+ls.get('apg_unlock_at',0);return v>0?v:0};
+const unlockValide=()=>{const a=unlockAt();return a>0&&Date.now()-a<PWD_MS};
+const prochaineDemande=()=>{const a=unlockAt();if(!a)return '';const d=new Date(a+PWD_MS);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)};
+function marqueOuverture(){ls.set('apg_unlock_at',Date.now())}
+function oublieOuverture(){ls.set('apg_unlock_at',0)}
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function rememberPwd(pwd){try{const s=crypto.getRandomValues(new Uint32Array(4)).join('-');ls.set('apg_pv',{s,h:await sha(s+'|'+pwd)})}catch(_){}}
 async function localCheck(pwd){const v=ls.get('apg_pv',null);if(!v)return null;try{return (await sha(v.s+'|'+pwd))===v.h}catch(_){return null}}
 function lockEl(){let o=$('#lock');if(!o){o=document.createElement('div');o.id='lock';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Ouverture de l’Autel de Prière');document.body.appendChild(o)}return o}
 function showLock(mode,msg){
-  unlocked=false;dictStop&&dict.on&&dictStop(true);if(run.on&&!run.voice)runClose(); /* v30 : la lecture à voix haute continue derrière l'écran verrouillé (au volant) */
+  unlocked=false;oublieOuverture();dictStop&&dict.on&&dictStop(true);if(run.on)runClose();
   const o=lockEl();o.hidden=false;document.body.classList.add('locked');o.dataset.mode=mode;
   const create=mode==='create';
   o.innerHTML=`<form class="lk-box" id="lkForm" autocomplete="off">
@@ -833,7 +825,7 @@ function showLock(mode,msg){
   </form>`;
   setTimeout(()=>$('#lkPwd')?.focus(),50);
 }
-function hideLock(){const o=$('#lock');if(o)o.hidden=true;document.body.classList.remove('locked');unlocked=true;hiddenAt=0;lastAct=lastTick=Date.now()}
+function hideLock(){const o=$('#lock');if(o)o.hidden=true;document.body.classList.remove('locked');unlocked=true}
 async function submitLock(){
   const o=$('#lock');const mode=o.dataset.mode;const pwd=$('#lkPwd').value;const btn=$('#lkGo');
   if(!pwd){toast('Entrez le mot de passe.');return}
@@ -841,13 +833,13 @@ async function submitLock(){
   btn.disabled=true;
   try{
     const r=await call(mode==='create'?'setPassword':'login',...(mode==='create'?['',pwd]:[pwd]));
-    CFG.jeton=r.jeton;ls.set('apg_cfg',CFG);await rememberPwd(pwd);hideLock();
-    if(mode==='create')toast('Mot de passe créé. Il sera demandé à chaque ouverture.');
+    CFG.jeton=r.jeton;ls.set('apg_cfg',CFG);await rememberPwd(pwd);marqueOuverture();hideLock();
+    if(mode==='create')toast('Mot de passe créé. Il sera redemandé sur cet appareil dans '+PWD_JOURS+' jours.');
     load();
   }catch(e){
     btn.disabled=false;
     if(e instanceof NetErr){const ok=await localCheck(pwd);
-      if(ok){hideLock();load();toast('Hors ligne : ouverture avec le mot de passe enregistré sur cet appareil.');return}
+      if(ok){marqueOuverture();hideLock();load();toast('Hors ligne : ouverture avec le mot de passe enregistré sur cet appareil.');return}
       showLock(mode,ok===false?'Mot de passe incorrect.':'Pas de connexion : la première ouverture sur cet appareil demande internet.');return}
     if(e.code==='AUCUN'){showLock('create','Aucun mot de passe n’est encore défini : créez-le.');return}
     showLock(mode,e.message);
@@ -856,35 +848,29 @@ async function submitLock(){
 async function start(){
   if(!CFG){showSetup();return}
   if(!CFG.jeton){try{const s=await call('authStatus');showLock(s.hasPwd?'enter':'create');}catch(e){showLock('enter',e instanceof NetErr?'Hors ligne.':e.message)}return}
+  if(unlockValide()){hideLock();load();return} /* v31 : mot de passe déjà saisi il y a moins de 30 jours sur cet appareil */
   showLock('enter');
 }
 document.addEventListener('submit',e=>{if(e.target.id==='lkForm'){e.preventDefault();submitLock()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.closest('#lock'))return;
   if(b.id==='lkEye'){const i=$('#lkPwd');i.type=i.type==='password'?'text':'password';b.setAttribute('aria-label',i.type==='password'?'Afficher le mot de passe':'Masquer le mot de passe')}
   else if(b.id==='lkConn'){hideLock();unlocked=false;D.loaded=false;showSetup()}});
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){markHidden();return}
-  const h=hiddenAt;hiddenAt=0;lastAct=Date.now();lastTick=Date.now();
-  if(h&&Date.now()-h>=lockDelay()*60000)autoLock();
-});
+/* v31 : plus de verrouillage automatique quand le téléphone se verrouille ou que l'appli passe en arrière-plan. */
 /* Changement du mot de passe (Réglages) */
 function pwdCard(){return `<div class="card"><b class="ctitle">${ic('lock')}Mot de passe d’ouverture</b>
-  <p class="muted mt">Demandé à chaque ouverture, sur tous les appareils. Le changer ici le change pour toute la famille : chacun devra saisir le nouveau.</p>
+  <p class="muted mt">Demandé une fois tous les ${PWD_JOURS} jours sur chaque appareil${prochaineDemande()?' (prochaine demande sur cet appareil : le '+prochaineDemande()+')':''}. Entre-temps, l’appli reste ouverte même si le téléphone se verrouille, jusqu’à ce que vous la fermiez ; à la réouverture, pas de mot de passe. Le changer ici le change pour toute la famille : chacun devra saisir le nouveau.</p>
   <div class="row mt"><label class="f">Mot de passe actuel<input type="password" id="pwOld" autocomplete="current-password"></label>
   <label class="f">Nouveau mot de passe<input type="password" id="pwNew" autocomplete="new-password" minlength="4"></label>
   <label class="f">Confirmez le nouveau<input type="password" id="pwNew2" autocomplete="new-password"></label></div>
   <div class="row mt"><button class="btn primary" id="pwSave" style="flex:0 0 auto">${ic('check')}Changer le mot de passe</button>
-  <label class="f" style="flex:0 1 240px">Verrouiller quand le téléphone se verrouille ou que l’appli est quittée<select id="lockMin">${LOCK_OPTS.map(([v,l])=>`<option value="${v}" ${v===lockDelay()?'selected':''}>${l}</option>`).join('')}</select></label>
-  <label class="f" style="flex:0 1 240px">Verrouiller aussi quand l’appli reste ouverte sans être touchée<select id="idleMin">${IDLE_OPTS.map(([v,l])=>`<option value="${v}" ${v===idleDelay()?'selected':''}>${l}</option>`).join('')}</select></label>
-  <button class="btn" id="lockNow" style="flex:0 0 auto">${ic('lock')}Verrouiller maintenant</button></div>
-  <p class="muted mt">Pendant une séance ou une lecture à voix haute, l’appli ne se verrouille pas pour inactivité ; si le téléphone se verrouille, la lecture à voix haute continue et le mot de passe est demandé au retour.</p></div>`}
+  <button class="btn" id="lockNow" style="flex:0 0 auto">${ic('lock')}Verrouiller maintenant</button></div></div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='lockNow')showLock('enter');
   else if(b.id==='pwSave'){const o=$('#pwOld').value,n=$('#pwNew').value,n2=$('#pwNew2').value;
     if(!o||!n){toast('Remplissez l’ancien et le nouveau mot de passe.');return}if(n.length<4){toast('Le nouveau mot de passe doit avoir au moins 4 caractères.');return}if(n!==n2){toast('La confirmation ne correspond pas.');return}
-    b.disabled=true;try{const r=await call('setPassword',o,n);CFG.jeton=r.jeton;ls.set('apg_cfg',CFG);await rememberPwd(n);['pwOld','pwNew','pwNew2'].forEach(i=>{const x=$('#'+i);if(x)x.value=''});toast('Mot de passe changé. Les autres appareils demanderont le nouveau.')}
+    b.disabled=true;try{const r=await call('setPassword',o,n);CFG.jeton=r.jeton;ls.set('apg_cfg',CFG);await rememberPwd(n);marqueOuverture();['pwOld','pwNew','pwNew2'].forEach(i=>{const x=$('#'+i);if(x)x.value=''});toast('Mot de passe changé. Les autres appareils demanderont le nouveau.')}
     catch(err){toast(err instanceof NetErr?'Changer le mot de passe demande internet.':err.message)}finally{b.disabled=false}}});
-document.addEventListener('change',e=>{if(e.target.id==='lockMin'){ls.set('apg_lockmin2',+e.target.value);toast('Réglage enregistré sur cet appareil.')}if(e.target.id==='idleMin'){ls.set('apg_idlemin',+e.target.value);lastAct=Date.now();toast('Réglage enregistré sur cet appareil.')}});
+document.addEventListener('change',e=>{});
 
 /* ================= Reformuler comme moi : apprendre de mes retouches ================= */
 const toks=t=>String(t||'').trim().split(/\s+/).filter(Boolean);
