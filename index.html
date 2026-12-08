@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Autel de Prière Familial — application, version 29 créée le 02/12/26 -->
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Autel de Prière Familial</title>
@@ -445,6 +446,75 @@ label.chk .i{width:16px;height:16px;color:#4B2E91;vertical-align:-3px;margin-rig
 /* v27 : génération Gemini sans limite fixe */
 .btn.chip{border-radius:999px;padding:4px 12px;font-size:.82rem}.btn.chip.on{background:#4B2E91;color:#fff;border-color:#4B2E91}
 .aiprog{height:6px;border-radius:99px;background:#EEE9FA;overflow:hidden;margin-top:8px}.aiprog i{display:block;height:100%;background:linear-gradient(90deg,#4B2E91,#2F5BD3);transition:width .4s}
+
+/* v29 du 02/12/26 : page Bénédictions — bordeaux, or, vert sauge, parchemin */
+:root{--bn-wine:#7A2E4A;--bn-wine2:#A23B5E;--bn-gold:#C9962B;--bn-gold2:#E9C46A;--bn-sage:#2E7D6B;--bn-parch:#FBF5EA;--bn-parch2:#F4E7D3;--bn-ink:#3B1F2B;--bn-band:#FBF1E6;--bn-line:#E8D6C2}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bn-parch:#2A2028;--bn-parch2:#33262F;--bn-ink:#F6E9EE;--bn-band:#2F2430;--bn-line:#4A3542}}
+:root[data-theme="dark"]{--bn-parch:#2A2028;--bn-parch2:#33262F;--bn-ink:#F6E9EE;--bn-band:#2F2430;--bn-line:#4A3542}
+.bn-hero{position:relative;overflow:hidden;border-radius:22px;margin-bottom:14px;background:radial-gradient(120% 140% at 100% 0%,#E9C46A 0%,rgba(233,196,106,0) 45%),linear-gradient(135deg,#5E1F38 0%,#7A2E4A 48%,#A23B5E 100%);color:#FFF8EE;box-shadow:0 14px 30px -18px rgba(94,31,56,.9)}
+.bn-hero:after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,236,190,.25);box-shadow:0 0 0 22px rgba(255,236,190,.07),0 0 0 48px rgba(255,236,190,.04)}
+.bn-hero-in{position:relative;z-index:1;padding:18px 18px 16px}
+.bn-ref{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.02em;color:#FFE6A8}.bn-ref span{font-weight:500;opacity:.8;font-size:.8rem}.bn-ref .i{color:#FFD56B}
+.bn-verset{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:6px;font-size:1.02rem;line-height:1.5}
+.bn-verset li{padding-left:2px}.bn-verset sup{color:#FFD56B;font-weight:700;margin-right:6px;font-size:.7em}
+.bn-verset li:last-child{opacity:.85;font-style:italic;font-size:.92rem}
+.btn.bn-jourbtn{background:linear-gradient(90deg,#E9C46A,#F5DFA0);color:#4A1A2C;border:0;font-weight:700;box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
+.bn-jour{background:var(--bn-parch);border:1px solid var(--bn-line);border-radius:18px;padding:14px;margin-bottom:14px}
+.bn-jour-h{display:flex;align-items:center;gap:8px;color:var(--bn-wine);margin-bottom:10px}.bn-jour-h span{margin-left:auto;color:var(--muted);font-size:.82rem}
+.bn-sub{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--bn-gold);margin:14px 0 8px}
+.bn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.bn-blessing{background:var(--surface);border-radius:16px;padding:14px;border-left:5px solid var(--bn-gold);box-shadow:0 6px 18px -14px rgba(94,31,56,.6)}
+.bn-blessing.hl{border-left-color:var(--bn-wine);background:linear-gradient(180deg,var(--surface),var(--bn-parch))}
+.bn-blessing p{margin:8px 0 10px;line-height:1.6;color:var(--ink);font-size:1rem}
+.bn-bh{display:flex;align-items:center;gap:10px}.bn-bh b{display:block}.bn-bh span{color:var(--muted);font-size:.8rem}
+.bn-av{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c,#7A2E4A);color:#fff;font-weight:700;font-size:.85rem;flex:0 0 auto}
+.bn-acts{display:flex;gap:6px;flex-wrap:wrap}
+.bn-comp{border-top:4px solid var(--bn-sage)}.bn-comp .ctitle .i{color:var(--bn-sage)}
+.bn-step{display:flex;align-items:center;gap:8px;margin:14px 0 8px}.bn-step .btn{margin-left:auto}.bn-step .muted{font-size:.8rem}
+.bn-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--bn-sage);color:#fff;font-weight:700;font-size:.8rem}
+.bn-chips{gap:8px}
+.bn-chip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--bn-line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 12px 5px 5px;font-weight:600;font-size:.88rem;cursor:pointer;transition:transform .08s,background .15s}
+.bn-chip .bn-av{width:24px;height:24px;font-size:.75rem}
+.bn-chip.circ{padding:6px 13px}
+.bn-chip:active{transform:scale(.97)}
+.bn-chip.on{background:var(--c,#2E7D6B);border-color:var(--c,#2E7D6B);color:#fff}.bn-chip.on .bn-av{background:rgba(255,255,255,.25)}
+.bn-chip.circ.on{--c:#B7791F}
+.bn-tx{width:100%;box-sizing:border-box;border:1.5px solid var(--bn-line);border-radius:14px;padding:12px 14px;font:inherit;font-size:1rem;line-height:1.6;background:var(--bn-parch);color:var(--bn-ink);resize:vertical}
+.bn-tx:focus{outline:2px solid var(--bn-gold);outline-offset:1px}
+.bn-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bn-parts span{display:inline-flex;align-items:center;gap:4px;font-size:.76rem;padding:3px 9px;border-radius:999px;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.bn-parts span.ok{background:#E3F2EC;color:#1E6B57;border-color:#B9DCCD}.bn-parts .i{width:13px;height:13px}
+.bn-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:.84rem;color:var(--bn-wine)}
+.bn-actrow{align-items:center}
+.btn.bn-go{background:linear-gradient(90deg,#2E7D6B,#3FA187);color:#fff;border:0;box-shadow:0 6px 14px -8px rgba(46,125,107,.9)}
+.btn.bn-ai{border-color:#D9B3C4;color:var(--bn-wine)}
+.bn-favchk{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--bn-gold);font-size:.88rem}
+.btn.small.icon{padding:6px 8px}.btn.small.danger{background:#B4232F;color:#fff;border-color:#B4232F}
+.bn-tcard{border-top:4px solid var(--bn-gold)}.bn-tcard .ctitle .i{color:var(--bn-gold)}
+.bn-count{margin-left:6px;background:var(--bn-wine);color:#fff;border-radius:999px;padding:1px 9px;font-size:.78rem}
+.bn-hint{font-size:.8rem;margin:4px 0 8px}
+.bn-topscroll{overflow-x:auto;overflow-y:hidden;height:14px;margin-bottom:2px}.bn-topscroll>div{height:1px}
+.bn-xlwrap{overflow-x:auto;border:1px solid #B9A28A;border-radius:6px}
+table.bn-xl{border-collapse:collapse;width:100%;min-width:860px;font-size:.88rem;color:var(--ink)}
+.bn-xl th,.bn-xl td{border:1px solid var(--bn-line);padding:6px 8px;vertical-align:top;text-align:left}
+.bn-xl thead tr:first-child th{background:var(--bn-wine);color:#fff;position:sticky;top:0;z-index:1;border-color:#8E4560}
+.bn-xl thead tr.bn-filt th{background:var(--bn-parch2);padding:4px}
+.bn-xl tbody tr:nth-child(even) td{background:var(--bn-band)}
+.bn-xl tbody tr:hover td{background:#F3E3C4}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bn-xl tbody tr:hover td{background:#3A2C38}}
+.bn-xl tbody tr.editing td{background:#E9F4EF!important}
+.bn-xl tfoot td{background:var(--bn-parch2);font-weight:600;border-top:2px solid var(--bn-wine)}
+.bn-xl .c{text-align:center}.bn-xl .nw{white-space:nowrap}.bn-xl th.wide{min-width:340px}.bn-xl td.tx{line-height:1.5}
+.bn-xl select,.bn-xl input{width:100%;box-sizing:border-box;font:inherit;font-size:.82rem;padding:4px 6px;border:1px solid var(--bn-line);border-radius:4px;background:var(--surface);color:var(--ink);min-width:70px}
+.bn-sort{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;font-weight:700}
+.bn-sort span{font-size:.72rem;opacity:.75}.bn-sort.on span{opacity:1;color:#FFD56B}
+.bn-star{all:unset;cursor:pointer;font-size:1.25rem;line-height:1;color:#C9B9A6}.bn-star.on{color:var(--bn-gold)}
+.bn-bh .bn-star{margin-left:auto;cursor:default}
+.bn-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
+.bn-orig{font-size:.74rem;margin-top:3px}.bn-none{padding:18px!important}
+.bn-xl td .btn.small.icon{margin:1px}
+.bn-mgr{border-top:4px solid var(--bn-wine)}
+table.bn-ed{min-width:900px}.bn-ed td{padding:4px}
 </style>
 
 </head><body>
@@ -457,7 +527,7 @@ label.chk .i{width:16px;height:16px;color:#4B2E91;vertical-align:-3px;margin-rig
   <div id="pagehead"></div>
 </div></div>
 <div class="wrap"><main id="view"></main></div>
-<nav class="tabs" role="tablist" aria-label="Sections"><button role="tab" data-tab="jour" aria-selected="true"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span><span>Prier</span></button><button role="tab" data-tab="nuit" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span>Nuit</span></button><button role="tab" data-tab="chants" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span>Chants</span></button><button role="tab" data-tab="themes" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span><span>Thèmes</span></button><button role="tab" data-tab="exauces" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/></svg></span><span>Exaucés</span></button><button role="tab" data-tab="eglise" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4M10 4h4M6 21V11l6-4 6 4v10M3 21h18M10 21v-4a2 2 0 0 1 4 0v4"/></svg></span><span>Église</span></button></nav>
+<nav class="tabs" role="tablist" aria-label="Sections"><button role="tab" data-tab="jour" aria-selected="true"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span><span>Prier</span></button><button role="tab" data-tab="nuit" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span>Nuit</span></button><button role="tab" data-tab="chants" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span>Chants</span></button><button role="tab" data-tab="themes" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span><span>Thèmes</span></button><button role="tab" data-tab="exauces" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/></svg></span><span>Exaucés</span></button><button role="tab" data-tab="bened" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M4.9 4.9l2.1 2.1M19.1 4.9 17 7M2 12h3M19 12h3"/><circle cx="12" cy="11" r="2.6"/><path d="M6 22c0-4.4 2.7-7 6-7s6 2.6 6 7"/></svg></span><span>Bénir</span></button><button role="tab" data-tab="eglise" aria-selected="false"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4M10 4h4M6 21V11l6-4 6 4v10M3 21h18M10 21v-4a2 2 0 0 1 4 0v4"/></svg></span><span>Église</span></button></nav>
 <div class="toast" id="toast" hidden></div>
 <script src="app.js"></script>
 </body></html>

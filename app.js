@@ -1,3 +1,4 @@
+/* Autel de Prière Familial — application, version 29 créée le 02/12/26 (nouvelle page « Bénédictions ») */
 (()=>{
 /* ================= Données ================= */
 const DAYS=['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'];
@@ -99,6 +100,7 @@ const ICONS={
  mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>',
  play:'<path d="M6 4l14 8-14 8z"/>',pause:'<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
  skipf:'<path d="M5 4l10 8-10 8zM19 5v14"/>',skipb:'<path d="M19 20L9 12l10-8zM5 19V5"/>',
+ bless:'<path d="M12 2v3M4.9 4.9l2.1 2.1M19.1 4.9 17 7M2 12h3M19 12h3"/><circle cx="12" cy="11" r="2.6"/><path d="M6 22c0-4.4 2.7-7 6-7s6 2.6 6 7"/>',
  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>'
 };
 const ic=(n,c)=>`<svg class="i${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
@@ -109,7 +111,7 @@ function catStyle(k){if(CATS[k])return CATS[k];let h=0;for(const ch of String(k)
 /* ================= Serveur (feuille Google via Apps Script) ================= */
 let CFG=ls.get('apg_cfg',null);
 class NetErr extends Error{}
-const QUEUE=['deleteSubjects','applyRewrite','saveSong','deleteSong','reorderSongs','saveNight','deleteNight','setStatut','editSubject','logJournal','saveDay','saveSettings','addTemoignage','deleteExauce','deleteEvent'];
+const QUEUE=['saveBenediction','deleteBenediction','setBenedFav','deleteSubjects','applyRewrite','saveSong','deleteSong','reorderSongs','saveNight','deleteNight','setStatut','editSubject','logJournal','saveDay','saveSettings','addTemoignage','deleteExauce','deleteEvent'];
 async function call(fn,...args){
   if(!CFG||!CFG.url)throw new Error("L'application n'est pas encore connectée.");
   let res;
@@ -177,7 +179,7 @@ let lastLoad=0;
 function applyData(r,live){
   D.themes=r.themes.map(t=>({c:t[0],d:t[1],o:t[2],k:t[3],t:t[4],statut:t[5]}));
   D.subj={};r.subjects.forEach(s=>D.subj[s[0]]={id:s[0],code:s[1],text:s[2],prio:s[3],statut:s[4],ordre:s[5],dstatut:s[6],aj:s[7]||0});D.pairs=r.pairs||[];D.rewrite=r.rewrite||null;D.ai=r.ai||{on:false};
-  D.nights=r.nights||[];D.songs=r.songs||[];D.exauces=r.exauces;D.prog=r.prog;D.settings=r.settings;D.journal=r.journal;D.me=r.me||(CFG&&CFG.me)||'';D.loaded=true;
+  D.nights=r.nights||[];D.songs=r.songs||[];D.exauces=r.exauces;D.prog=r.prog;D.settings=r.settings;D.journal=r.journal;D.me=r.me||(CFG&&CFG.me)||'';D.bened=r.bened||[];D.loaded=true;
   if(live&&r.today){const t=new Date(r.today+'T00:00');if(!isNaN(t)&&iso(t)===iso(new Date()))today=t}
   reindex();
 }
@@ -1086,6 +1088,10 @@ function xSpec(){
     return {name:'Sujets_exauces',title:'Sujets exaucés',sub:`${ex.length} exaucement${ex.length>1?'s':''}${st.exYear?' · '+st.exYear:''} · exporté le ${stamp()}`,
       blocks:ex.flatMap((s,i)=>[{li:[i+1,s.text]},{meta:fmt(s.date)+' · '+(s.theme||'Témoignage libre')},...(s.note?[{p:'Témoignage : '+s.note,indent:1}]:[]),...(s.remplace?[{p:'Remplacé par : '+s.remplace,indent:1,muted:1}]:[])]),
       sheets:[{name:'Exaucés',cols:[['Date',11],['Sujet',70],['Thème',30],['Témoignage',60],['Remplacé par',50]],rows:ex.map(s=>[fmt(s.date),s.text,s.theme||'Témoignage libre',s.note||'',s.remplace||'']),wrap:[1,3,4]}]}}
+  if(tab==='bened'){const L=bnFiltered();
+    return {name:'Benedictions',title:'Bénédictions — Nombres 6:24-27',sub:`${L.length} bénédiction${L.length>1?'s':''} · ${L.filter(b=>b.fav).length} favorite(s) · exporté le ${stamp()}`,
+      blocks:[{p:BN_VERSET.map(([n,v])=>n+' '+v).join(' ')+' (Louis Segond 1910)',italic:true,muted:true},...L.flatMap((b,i)=>[{li:[i+1,b.texte],star:b.fav},{meta:[fmt(b.date)+(b.heure?' '+b.heure:''),b.pers,b.circ].filter(Boolean).join(' · ')}])],
+      sheets:[{name:'Bénédictions',cols:[['Date',11],['Heure',8],['Personne',18],['Circonstance',18],['Bénédiction',95],['Favorite',9]],rows:L.map(b=>[fmt(b.date),b.heure||'',b.pers,b.circ,b.texte,b.fav?'★':'']),wrap:[4]}]}}
   if(tab==='eglise'){
     if(st.ceSeg==='sem'){const mon=new Date(st.week+'T00:00');const B=[],R=[];
       JOURS7.forEach((j,k)=>{const d=new Date(mon);d.setDate(d.getDate()+k);const v=dayData(k);const it=v.items.map((x,i)=>[i,x]).filter(([,x])=>x);if(!it.length&&!v.titre)return;const done=ls.get('apg_ce_'+st.week+'_'+k,{});
@@ -1107,9 +1113,9 @@ function xSpec(){
         {name:'Nuits',cols:[['Date',11],['Intention',40],['Sujets',9],['Durée',11],['Secondes',10],['Par',14]],rows:(D.nights||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(n=>[fmt(n.date),n.titre||'Nuit de prière',n.nb,hm(n.nb*n.sec/60),n.sec,n.par||'']),wrap:[1]},
         {name:'Chants',cols:[['Type',12],['N°',6],['Titre',60]],rows:songs,wrap:[2]}]}}
   return null}
-function xBar(){if(!['jour','nuit','chants','themes','exauces','eglise','reglages'].includes(st.tab))return '';
+function xBar(){if(!['jour','nuit','chants','themes','exauces','bened','eglise','reglages'].includes(st.tab))return '';
   if(st.tab==='themes'&&!st.thCode)return '';
-  const lbl={jour:'cette prière',nuit:curNight()?'cette nuit':'les nuits',chants:'les chants',themes:'ce thème',exauces:'les exaucés',eglise:st.ceSeg==='sem'?'la semaine':'le programme',reglages:'toutes les données'}[st.tab];
+  const lbl={jour:'cette prière',nuit:curNight()?'cette nuit':'les nuits',chants:'les chants',themes:'ce thème',exauces:'les exaucés',bened:'les bénédictions',eglise:st.ceSeg==='sem'?'la semaine':'le programme',reglages:'toutes les données'}[st.tab];
   return `<div class="xbar" role="group" aria-label="Exporter"><span>${ic('download')}Exporter ${lbl}</span><button class="btn small" data-xp="docx">${ic('book')}Word</button><button class="btn small" data-xp="xlsx">${ic('list')}Excel</button></div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-xp]');if(!b)return;const S=xSpec();if(!S){toast('Rien à exporter sur cette page.');return}
   b.disabled=true;try{const ext=b.dataset.xp;const blob=ext==='docx'?docxBlob(S.title,S.sub,S.blocks):xlsxBlob(S.sheets);
@@ -1237,8 +1243,164 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 document.addEventListener('change',async e=>{if(e.target.id==='gemRepl'){const v=e.target.checked?'Oui':'Non';D.settings.remplacerAuto=v;try{await act('saveSettings',[{remplacerAuto:v}],v==='Oui'?'Remplacement automatique activé.':'Remplacement automatique désactivé.')}catch(_){}}});
 
 /* ================= Rendu ================= */
-const TABS={jour:['Prière du jour','flame'],nuit:['Nuit de prière','moon'],chants:['Louange et adoration','music'],themes:['Thèmes et sujets','book'],exauces:['Sujets exaucés','star'],eglise:["Programme de l'église",'church'],reglages:['Réglages','sliders']};
-const KEEP=['aiDesc','aiInstr','gemKey','ngKey','chNewLouange','chNewAdoration','pwOld','pwNew','pwNew2','chNew','chNewA','chBulkTx','chEdT','chEdA','chEdK','chEdL','chEdN','nTitre','nPaste','nEdTx','nTitreEd','setMe','cfUrl','cfKey','cfMe','edTx','tem','remp','temd','ceTx','ceTitre','ceCond','evTi','evS','evR','evTn','gName','gCatNew','libTx','libTem','catNew','setFoyer'];
+const TABS={jour:['Prière du jour','flame'],nuit:['Nuit de prière','moon'],chants:['Louange et adoration','music'],themes:['Thèmes et sujets','book'],exauces:['Sujets exaucés','star'],bened:['Bénédictions','bless'],eglise:["Programme de l'église",'church'],reglages:['Réglages','sliders']};
+const KEEP=['bnTx','bnQ','aiDesc','aiInstr','gemKey','ngKey','chNewLouange','chNewAdoration','pwOld','pwNew','pwNew2','chNew','chNewA','chBulkTx','chEdT','chEdA','chEdK','chEdL','chEdN','nTitre','nPaste','nEdTx','nTitreEd','setMe','cfUrl','cfKey','cfMe','edTx','tem','remp','temd','ceTx','ceTitre','ceCond','evTi','evS','evR','evTn','gName','gCatNew','libTx','libTem','catNew','setFoyer'];
+/* ================= Bénédictions (v29 du 02/12/26) — Nombres 6:24-27, Louis Segond 1910 ================= */
+const BN_VERSET=[["24","Que l'Éternel te bénisse, et qu'il te garde !"],["25","Que l'Éternel fasse luire sa face sur toi, et qu'il t'accorde sa grâce !"],["26","Que l'Éternel tourne sa face vers toi, et qu'il te donne la paix !"],["27","C'est ainsi qu'ils mettront mon nom sur les enfants d'Israël, et je les bénirai."]];
+const BN_PERS0=['Toute la famille | Tati, Gabriel, Bel-ange, Léonie, Abigail et Patricia | vous | notre foyer, ta santé et ton travail | de tout mal et de toute division',
+ 'Tati | Tati, mon épouse | tu | ton corps, ton travail et ton rôle de mère | de tout mal','Gabriel | Gabriel, mon premier fils | tu | tes études et ta destinée | de toute mauvaise compagnie',
+ 'Bel-ange | Bel-ange | tu | ton intelligence et tes études | dans sa pureté','Léonie | Léonie | tu | ta confiance et tes études | de toute peur',
+ 'Abigail | Abigail, ma dernière | tu | ta croissance et ta santé | jour et nuit','Patricia | Patricia, qui vit sous notre toit | tu | tes projets et ton avenir | de tout mal',
+ 'Moi-même |  | je | mon travail, ma mission et mon foyer | de tout piège et de tout mal'].join('\n');
+const BN_CIRC0=['Bénédiction simple |  |  |  | ','Matin | pour cette journée qui commence | de tout accident et de toute mauvaise rencontre | sa faveur dans chaque tâche de ce jour | tout au long de la journée',
+ 'Soir | pour cette nuit | de toute attaque de la nuit et de tout mauvais rêve | un sommeil paisible et réparateur | jusqu’au matin',
+ 'Anniversaire | pour cette nouvelle année de ta vie | de tout mal tout au long de cette année | la joie, la santé et une longue vie | et la plénitude de ses promesses',
+ 'Examen | dans ta préparation et le jour de ton examen | de la peur, de l’oubli et de toute confusion | la sagesse, la mémoire et la faveur devant les examinateurs | et la réussite',
+ 'Voyage | pour ce voyage, à l’aller comme au retour | de tout accident, de tout danger et de tout retard | la faveur à chaque étape du chemin | et un bon retour à la maison',
+ 'Maladie | pour une guérison complète | de toute complication et de tout découragement | la force et la santé, par les meurtrissures de Jésus | et le repos pendant ce temps de guérison',
+ 'Nouveau travail | dans ce nouveau travail | de toute jalousie, de toute injustice et de toute erreur | la faveur devant tes chefs et tes collègues | et la stabilité dans ce poste',
+ 'Rentrée scolaire | pour cette nouvelle année scolaire | de toute mauvaise compagnie et de tout découragement | l’intelligence, la mémoire et la faveur devant tes maîtres | et la réussite tout au long de l’année'].join('\n');
+const BN_COUL=['#7A2E4A','#2E7D6B','#B7791F','#B4532A','#6B3F8C','#1F7A8C','#A23B72','#4F7A28'];
+const bnCoul=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))>>>0;return BN_COUL[h%BN_COUL.length]};
+const bnSplit=(txt,n)=>String(txt||'').split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>{const a=l.split('|').map(x=>x.trim());while(a.length<n)a.push('');return a.slice(0,n)});
+function bnPers(){return bnSplit(SET().benedPersonnes||BN_PERS0,5).filter(a=>a[0]).map(a=>({nom:a[0],appel:a[1],forme:/^(vous|je)$/i.test(a[2])?a[2].toLowerCase():'tu',benir:a[3],garder:a[4]}))}
+function bnCircs(){return bnSplit(SET().benedCirconstances||BN_CIRC0,5).filter(a=>a[0]).map(a=>({nom:a[0],benir:a[1],garder:a[2],grace:a[3],paix:a[4]}))}
+const bnLines=(L,keys)=>L.map(o=>keys.map(k=>String(o[k]||'').replace(/[|\n]/g,' ').trim()).join(' | ')).join('\n');
+/* textes écrits en « tu » : adaptés automatiquement pour « vous » (famille) ou « je » (moi-même) */
+function bnForme(t,f){if(!f||f==='tu')return t;const V=f==='vous';
+  const M=V?{te:'vous',toi:'vous',ton:'votre',ta:'votre',tes:'vos',tu:'vous'}:{te:'me',toi:'moi',ton:'mon',ta:'ma',tes:'mes',tu:'je'};
+  const cap=(w,r)=>w[0]===w[0].toUpperCase()?r[0].toUpperCase()+r.slice(1):r;
+  return String(t).replace(/(?<![\p{L}])([Tt])(['’])(?=\p{L})/gu,(m,T,a)=>V?cap(T,'vous '):cap(T,'m')+a)
+    .replace(/(?<![\p{L}'’])(te|toi|ton|ta|tes|tu)(?![\p{L}'’])/giu,w=>cap(w,M[w.toLowerCase()]))}
+const BN_VAR=[
+ o=>`Que l'Éternel te bénisse${o.B}, et qu'il te garde${o.G} ! Que l'Éternel fasse luire sa face sur toi, et qu'il t'accorde sa grâce${o.GR} ! Que l'Éternel tourne sa face vers toi, et qu'il te donne la paix${o.P} ! Je place sur toi le nom de l'Éternel, au nom de Jésus.`,
+ o=>`Que l'Éternel te bénisse${o.B} et qu'il te garde${o.G} ; qu'il fasse luire sa face sur toi et qu'il t'accorde sa grâce${o.GR} ; qu'il tourne sa face vers toi et qu'il te donne la paix${o.P}. Ainsi le nom de l'Éternel repose sur toi, au nom de Jésus.`,
+ o=>`L'Éternel te bénira${o.B} et te gardera${o.G}. Il fera luire sa face sur toi et t'accordera sa grâce${o.GR}. Il tournera sa face vers toi et te donnera la paix${o.P}. Je déclare sur toi la bénédiction de Nombres 6:24-27, au nom de Jésus.`];
+function bnCompose(p,c,v){p=p||{};c=c||{};
+  const B=[p.benir?'dans '+p.benir:'',c.benir].filter(Boolean).join(', et ');
+  const G=[p.garder,c.garder].filter(Boolean).join(', ');
+  let t=BN_VAR[(v||0)%BN_VAR.length]({B:B?' '+B:'',G:G?' '+G:'',GR:c.grace?', '+c.grace:'',P:c.paix?' '+c.paix:''});
+  t=bnForme(t,p.forme);
+  if(p.appel&&p.forme!=='je')t=p.appel+', '+t.charAt(0).toLowerCase()+t.slice(1);
+  return t.replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').trim()}
+/* contrôle des 3 parties de Nombres 6 et de la fin « au nom de Jésus » */
+function bnParts(t){const n=norm(t);return[/benis|benir/.test(n)&&/gard/.test(n),/luire|face/.test(n)&&/grace/.test(n),/tourne/.test(n)&&/paix/.test(n),/au nom (tout-puissant )?de jesus[.!]?$/.test(n)]}
+const bnId=()=>{const d=new Date();return 'BEN-'+String(d.getFullYear()).slice(2)+p2(d.getMonth()+1)+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes())+'-'+(100+Math.floor(Math.random()*900))};
+const bnS=()=>{if(!st.bn){const P=bnPers(),C=bnCircs();st.bn={pers:(P[0]||{}).nom||'',circ:(C[0]||{}).nom||'',v:0,tx:'',dirty:false,edit:null,fav:false,mgr:'',jour:false,sort:{k:'date',dir:-1},f:{fav:'',pers:'',circ:'',q:''},del:null,busy:false,speak:null}}return st.bn};
+function bnRecompose(){const s=bnS();const p=bnPers().find(x=>x.nom===s.pers),c=bnCircs().find(x=>x.nom===s.circ);s.tx=bnCompose(p,c,s.v);s.dirty=false}
+const bnList=()=>(D.bened||[]);
+function bnFiltered(){const s=bnS(),f=s.f,qn=norm(f.q);
+  const L=bnList().filter(b=>(!f.fav||(f.fav==='★'?b.fav:!b.fav))&&(!f.pers||b.pers===f.pers)&&(!f.circ||b.circ===f.circ)&&(!qn||norm(b.texte+' '+b.pers+' '+b.circ).includes(qn)));
+  const k=s.sort.k,dir=s.sort.dir;const key=b=>k==='date'?(b.date||'')+' '+(b.heure||''):k==='fav'?(b.fav?1:0):norm(b[k]||'');
+  return L.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*dir})}
+function bnDuJour(){const fam=bnList().filter(b=>norm(b.pers)==='toute la famille');const h=new Date().getHours();
+  const idx=Math.floor(today.getTime()/864e5);let main=null;
+  if(fam.length){const F=fam.filter(b=>b.fav);const pool=F.length?F:fam;main=pool[idx%pool.length]}
+  else{const P=bnPers();const p=P.find(x=>norm(x.nom)==='toute la famille')||P.find(x=>x.forme==='vous')||P[0];const c=bnCircs().find(x=>norm(x.nom)===(h<15?'matin':'soir'));
+    if(p)main={id:'',pers:p.nom,circ:c?c.nom:'',texte:bnCompose(p,c,idx),fav:false,date:iso(today)}}
+  return{main,favs:bnList().filter(b=>b.fav&&(!main||b.id!==main.id))}}
+function bnCardJour(b,hl){return `<article class="bn-blessing${hl?' hl':''}"><div class="bn-bh"><span class="bn-av" style="--c:${bnCoul(b.pers)}">${esc((b.pers||'?').charAt(0))}</span><div><b>${esc(b.pers)}</b><span>${esc(b.circ||'')}${b.date?' · '+fmt(b.date):''}</span></div>${b.fav?'<span class="bn-star on">★</span>':''}</div>
+  <p>${esc(b.texte)}</p><div class="bn-acts"><button class="btn small" data-bnread="${esc(b.id||'jour')}" data-bntx="${esc(b.texte)}">${ic('vol')}Lire</button><button class="btn small" data-bncopy="${esc(b.texte)}">${ic('copy')}Copier</button>${navigator.share?`<button class="btn small" data-bnshare="${esc(b.texte)}">${ic('share')}Partager</button>`:''}</div></article>`}
+function bnTable(){const s=bnS(),f=s.f,all=bnList(),L=bnFiltered();
+  const persOpts=[...new Set(all.map(b=>b.pers).filter(Boolean))].sort(),circOpts=[...new Set(all.map(b=>b.circ).filter(Boolean))].sort();
+  const th=(k,l,cls)=>`<th class="${cls||''}"><button class="bn-sort${s.sort.k===k?' on':''}" data-bnsort="${k}" title="Trier">${l}<span>${s.sort.k===k?(s.sort.dir>0?'▲':'▼'):'⇅'}</span></button></th>`;
+  const sel=(k,opts,lab)=>`<select data-bnf="${k}" aria-label="Filtrer ${lab}"><option value="">Tous</option>${opts.map(o=>`<option ${f[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  const nf=L.filter(b=>b.fav).length;
+  return `<div class="card bn-tcard"><b class="ctitle">${ic('list')}Bénédictions enregistrées <span class="bn-count">${all.length}</span></b>
+  <p class="muted bn-hint">Touchez un en-tête pour trier, utilisez la 2<sup>e</sup> ligne pour filtrer. Touchez ☆ pour marquer une favorite.</p>
+  <div class="bn-topscroll" id="bnTop"><div></div></div>
+  <div class="bn-xlwrap" id="bnWrap"><table class="bn-xl"><thead><tr>${th('fav','★','c')}${th('date','Date')}<th>Heure</th>${th('pers','Personne')}${th('circ','Circonstance')}${th('texte','Bénédiction','wide')}<th class="c">Actions</th></tr>
+  <tr class="bn-filt"><th>${sel('fav',['★','☆'],'favorites')}</th><th></th><th></th><th>${sel('pers',persOpts,'personne')}</th><th>${sel('circ',circOpts,'circonstance')}</th><th><input type="search" id="bnQ" value="${esc(f.q)}" placeholder="Rechercher un mot…"></th><th class="c">${(f.fav||f.pers||f.circ||f.q)?`<button class="btn small" data-bnfclear="1">${ic('x')}Effacer</button>`:''}</th></tr></thead>
+  <tbody>${L.length?L.map(b=>`<tr${s.edit===b.id?' class="editing"':''}><td class="c"><button class="bn-star${b.fav?' on':''}" data-bnfav="${esc(b.id)}" aria-label="${b.fav?'Retirer des favorites':'Marquer favorite'}">${b.fav?'★':'☆'}</button></td><td class="nw">${fmt(b.date)}</td><td class="nw">${esc(b.heure||'')}</td>
+   <td class="nw"><span class="bn-dot" style="--c:${bnCoul(b.pers)}"></span>${esc(b.pers)}</td><td>${esc(b.circ)}</td><td class="tx">${esc(b.texte)}${b.orig?`<div class="muted bn-orig">Reprise de ${esc(b.orig)}</div>`:''}${b.modif?`<div class="muted bn-orig">Modifiée le ${esc(b.modif)}</div>`:''}</td>
+   <td class="c nw"><button class="btn small icon" data-bnread="${esc(b.id)}" data-bntx="${esc(b.texte)}" title="Lire à voix haute">${ic('vol')}</button><button class="btn small icon" data-bnedit="${esc(b.id)}" title="Modifier">${ic('pencil')}</button><button class="btn small icon${s.del===b.id?' danger':''}" data-bndel="${esc(b.id)}" title="Supprimer">${s.del===b.id?'Confirmer':ic('trash')}</button></td></tr>`).join('')
+   :`<tr><td colspan="7" class="c muted bn-none">${all.length?'Aucune bénédiction ne correspond aux filtres.':'Aucune bénédiction enregistrée pour l’instant.'}</td></tr>`}</tbody>
+  <tfoot><tr><td class="c">${nf}★</td><td colspan="4"><b>Total : ${L.length} bénédiction${L.length>1?'s':''}</b>${L.length!==all.length?` (sur ${all.length})`:''}</td><td colspan="2" class="muted">${nf} favorite${nf>1?'s':''} affichée${nf>1?'s':''}</td></tr></tfoot></table></div></div>`}
+function bnMgr(){const s=bnS();if(!s.mgr)return '';
+  if(s.mgr==='p'){const P=s.edP||(s.edP=bnPers());
+    return `<div class="card bn-mgr"><b class="ctitle">${ic('users')}Personnes à bénir</b><p class="muted bn-hint">Écrivez « Bénir dans » et « Garder » comme si vous parliez à la personne (ton, ta, tes) : l’application adapte toute seule pour « vous » (la famille) et « je » (moi-même).</p>
+    <div class="bn-xlwrap"><table class="bn-xl bn-ed"><thead><tr><th>Nom</th><th>Appel (début de la bénédiction)</th><th>Forme</th><th>Bénir dans…</th><th>Garder…</th><th></th></tr></thead><tbody>
+    ${P.map((p,i)=>`<tr><td><input data-bnpe="${i}:nom" value="${esc(p.nom)}"></td><td><input data-bnpe="${i}:appel" value="${esc(p.appel)}" placeholder="ex. Gabriel, mon premier fils"></td><td><select data-bnpe="${i}:forme">${['tu','vous','je'].map(f=>`<option ${p.forme===f?'selected':''}>${f}</option>`).join('')}</select></td><td><input data-bnpe="${i}:benir" value="${esc(p.benir)}" placeholder="ex. tes études"></td><td><input data-bnpe="${i}:garder" value="${esc(p.garder)}" placeholder="ex. de tout mal"></td><td><button class="btn small icon" data-bndelp="${i}" title="Retirer">${ic('trash')}</button></td></tr>`).join('')}
+    </tbody></table></div><div class="acts left mt"><button class="btn" data-bnaddp="1">${ic('plus')}Ajouter une personne</button><button class="btn primary bn-go" data-bnsavep="1">${ic('check')}Enregistrer la liste</button><button class="btn" data-bnmgr="">${ic('x')}Fermer</button><button class="btn small" data-bnresetp="1">${ic('undo')}Liste d’origine</button></div></div>`}
+  const C=s.edC||(s.edC=bnCircs());
+  return `<div class="card bn-mgr"><b class="ctitle">${ic('calendar')}Circonstances</b><p class="muted bn-hint">Chaque morceau est facultatif. Exemple « Examen » : Bénir = « dans ta préparation », Garder = « de la peur et de l’oubli », Grâce = « la sagesse et la mémoire », Paix = « et la réussite ».</p>
+  <div class="bn-xlwrap"><table class="bn-xl bn-ed"><thead><tr><th>Nom</th><th>Bénir…</th><th>Garder…</th><th>Grâce : …</th><th>Paix…</th><th></th></tr></thead><tbody>
+  ${C.map((c,i)=>`<tr><td><input data-bnce="${i}:nom" value="${esc(c.nom)}"></td><td><input data-bnce="${i}:benir" value="${esc(c.benir)}"></td><td><input data-bnce="${i}:garder" value="${esc(c.garder)}"></td><td><input data-bnce="${i}:grace" value="${esc(c.grace)}"></td><td><input data-bnce="${i}:paix" value="${esc(c.paix)}"></td><td><button class="btn small icon" data-bndelc="${i}" title="Retirer">${ic('trash')}</button></td></tr>`).join('')}
+  </tbody></table></div><div class="acts left mt"><button class="btn" data-bnaddc="1">${ic('plus')}Ajouter une circonstance</button><button class="btn primary bn-go" data-bnsavec="1">${ic('check')}Enregistrer la liste</button><button class="btn" data-bnmgr="">${ic('x')}Fermer</button><button class="btn small" data-bnresetc="1">${ic('undo')}Liste d’origine</button></div></div>`}
+function bnReadEd(){const s=bnS();document.querySelectorAll('[data-bnpe]').forEach(e=>{const[i,k]=e.dataset.bnpe.split(':');if(s.edP&&s.edP[i])s.edP[i][k]=e.value.trim()});
+  document.querySelectorAll('[data-bnce]').forEach(e=>{const[i,k]=e.dataset.bnce.split(':');if(s.edC&&s.edC[i])s.edC[i][k]=e.value.trim()})}
+function vBened(){const s=bnS();const P=bnPers(),C=bnCircs();
+  if(!P.some(p=>p.nom===s.pers))s.pers=(P[0]||{}).nom||'';if(!C.some(c=>c.nom===s.circ))s.circ=(C[0]||{}).nom||'';
+  if(!s.tx&&!s.edit)bnRecompose();
+  const pk=bnParts(s.tx);const lab=['Bénir et garder','Face et grâce','Face et paix','« au nom de Jésus »'];
+  const J=s.jour?bnDuJour():null;const ed=s.edit?bnList().find(b=>b.id===s.edit):null;
+  return `<section class="bn-hero"><div class="bn-hero-in"><div class="bn-ref">${ic('sun')}Nombres 6:24-27 <span>Louis Segond 1910</span></div>
+   <ol class="bn-verset">${BN_VERSET.map(([n,v])=>`<li><sup>${n}</sup>${esc(v)}</li>`).join('')}</ol>
+   <button class="btn bn-jourbtn" data-bnjour="1">${ic('sparkle')}${s.jour?'Masquer la bénédiction du jour':'Bénédiction du jour'}</button></div></section>
+  ${J?`<div class="bn-jour"><div class="bn-jour-h">${ic('sun')}<b>Bénédiction du jour</b><span>${wjma(today)}</span></div>${J.main?bnCardJour(J.main,true):'<div class="empty">Ajoutez « Toute la famille » dans les personnes.</div>'}
+    ${J.favs.length?`<div class="bn-sub">${ic('star')}Vos favorites (${J.favs.length})</div><div class="bn-grid">${J.favs.map(b=>bnCardJour(b)).join('')}</div>`:'<p class="muted">Marquez des bénédictions ★ pour les retrouver ici chaque jour.</p>'}</div>`:''}
+  <div class="card bn-comp"><b class="ctitle">${ic(ed?'pencil':'wand')}${ed?'Modifier la bénédiction':'Composer une bénédiction'}</b>
+   <div class="bn-step"><span class="bn-n">1</span><b>Pour qui ?</b><button class="btn small" data-bnmgr="p">${ic('gear')}Gérer</button></div>
+   <div class="chips bn-chips">${P.map(p=>`<button class="bn-chip${s.pers===p.nom?' on':''}" data-bnpers="${esc(p.nom)}" style="--c:${bnCoul(p.nom)}"><span class="bn-av">${esc(p.nom.charAt(0))}</span>${esc(p.nom)}</button>`).join('')}</div>
+   <div class="bn-step"><span class="bn-n">2</span><b>Pour quelle circonstance ?</b><button class="btn small" data-bnmgr="c">${ic('gear')}Gérer</button></div>
+   <div class="chips bn-chips">${C.map(c=>`<button class="bn-chip circ${s.circ===c.nom?' on':''}" data-bncirc="${esc(c.nom)}">${esc(c.nom)}</button>`).join('')}</div>
+   <div class="bn-step"><span class="bn-n">3</span><b>La bénédiction</b><span class="muted">vous pouvez corriger le texte</span></div>
+   <textarea id="bnTx" class="bn-tx" rows="7">${esc(s.tx)}</textarea>
+   <div class="bn-parts">${pk.map((ok,i)=>`<span class="${ok?'ok':''}">${ok?ic('check'):'○'}${lab[i]}</span>`).join('')}</div>
+   ${s.dirty?`<div class="bn-note">${ic('pencil')}Texte modifié à la main. <button class="btn small" data-bnrecomp="1">${ic('refresh')}Recomposer pour ${esc(s.pers)} · ${esc(s.circ)}</button></div>`:''}
+   <div class="acts left mt bn-actrow"><button class="btn" data-bnvar="1">${ic('refresh')}Autre formulation</button>${D.ai&&D.ai.on?`<button class="btn bn-ai" data-bnai="1" ${s.busy?'disabled':''}>${ic('sparkle')}${s.busy?'Gemini écrit…':'Proposer avec Gemini'}</button>`:''}<button class="btn" data-bnread="compo" data-bntx="">${ic('vol')}Écouter</button>
+    <label class="bn-favchk"><input type="checkbox" id="bnFav" ${s.fav?'checked':''}> ★ Favorite</label>
+    <button class="btn primary bn-go" data-bnsave="1">${ic('check')}${ed?'Enregistrer les modifications':'Enregistrer'}</button>${ed?`<button class="btn" data-bncancel="1">${ic('x')}Annuler</button>`:''}</div></div>
+  ${bnMgr()}${bnTable()}`}
+function bnAfter(){const w=$('#bnWrap'),t=$('#bnTop');if(!w||!t)return;t.firstElementChild.style.width=w.scrollWidth+'px';t.hidden=w.scrollWidth<=w.clientWidth+2;
+  t.onscroll=()=>{if(w.scrollLeft!==t.scrollLeft)w.scrollLeft=t.scrollLeft};w.onscroll=()=>{if(t.scrollLeft!==w.scrollLeft)t.scrollLeft=w.scrollLeft}}
+window.addEventListener('resize',()=>{if(st.tab==='bened')bnAfter()});
+async function bnCopy(t){try{await navigator.clipboard.writeText(t);toast('Bénédiction copiée.')}catch(_){prompt('Copiez la bénédiction :',t)}}
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='bnTx'){const s=bnS();s.tx=t.value;s.dirty=true;const pk=bnParts(t.value);document.querySelectorAll('.bn-parts span').forEach((x,i)=>x.classList.toggle('ok',pk[i]))}
+  else if(t.id==='bnQ'){clearTimeout(bnS().qh);bnS().qh=setTimeout(()=>{bnS().f.q=t.value;render(true);const q=$('#bnQ');if(q){q.focus();try{q.setSelectionRange(q.value.length,q.value.length)}catch(_){}}},300)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.bnf){bnS().f[t.dataset.bnf]=t.value;render(true)}else if(t.id==='bnFav')bnS().fav=t.checked});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(!Object.keys(d).some(k=>k.startsWith('bn')))return;const s=bnS();
+  try{
+  if(d.bnpers!==undefined){s.pers=d.bnpers;if(!s.dirty)bnRecompose();render(true)}
+  else if(d.bncirc!==undefined){s.circ=d.bncirc;if(!s.dirty)bnRecompose();render(true)}
+  else if(d.bnrecomp){bnRecompose();render(true)}
+  else if(d.bnvar){s.v=(s.v+1)%BN_VAR.length;bnRecompose();render(true);toast('Formulation '+(s.v+1)+' sur '+BN_VAR.length+'.')}
+  else if(d.bnai){const p=bnPers().find(x=>x.nom===s.pers)||{},c=bnCircs().find(x=>x.nom===s.circ)||{};s.busy=true;render(true);
+    try{const r=await call('aiBenediction',{pers:p.nom,appel:p.appel,forme:p.forme,detail:[p.benir&&'bénir dans '+bnForme(p.benir,p.forme),p.garder&&'garder '+p.garder].filter(Boolean).join(' ; '),circ:c.nom,brouillon:s.tx});s.tx=r;s.dirty=true;toast('Proposition de Gemini : relisez-la et corrigez si besoin.')}
+    catch(err){toast(err instanceof NetErr?'Gemini demande internet.':err.message)}finally{s.busy=false;render(true)}}
+  else if(d.bnsave){const tx=(($('#bnTx')||{}).value||s.tx).trim();if(!tx){toast('La bénédiction est vide.');return}s.fav=!!($('#bnFav')||{}).checked;
+    let o;if(s.edit){const old=bnList().find(x=>x.id===s.edit)||{};o=Object.assign({},old,{pers:s.pers,circ:s.circ,texte:tx,fav:s.fav,modif:jma(new Date())+' '+hm24(new Date())})}
+    else o={id:bnId(),date:iso(new Date()),heure:hm24(new Date()),pers:s.pers,circ:s.circ,texte:tx,fav:s.fav,orig:'',par:D.me||'',modif:''};
+    D.bened=bnList().filter(x=>x.id!==o.id).concat([o]);const was=s.edit;s.edit=null;s.fav=false;bnRecompose();render(true);
+    const r=await act('saveBenediction',[{id:o.id,pers:o.pers,circ:o.circ,texte:o.texte,fav:o.fav,date:o.date,heure:o.heure}],was?'Bénédiction modifiée.':'Bénédiction enregistrée.');
+    if(r&&r.id){D.bened=bnList().map(x=>x.id===r.id?r:x);render(true)}}
+  else if(d.bncancel){s.edit=null;s.fav=false;bnRecompose();render(true)}
+  else if(d.bnedit){const x=bnList().find(y=>y.id===d.bnedit);if(!x)return;s.edit=x.id;s.tx=x.texte;s.dirty=true;s.fav=x.fav;
+    if(bnPers().some(p=>p.nom===x.pers))s.pers=x.pers;if(bnCircs().some(c=>c.nom===x.circ))s.circ=x.circ;render(true);setTimeout(()=>$('#bnTx')?.scrollIntoView({block:'center',behavior:'smooth'}),0)}
+  else if(d.bndel){if(s.del!==d.bndel){s.del=d.bndel;render(true);setTimeout(()=>{if(bnS().del===d.bndel){bnS().del=null;if(st.tab==='bened')render(true)}},4000);return}
+    s.del=null;if(s.edit===d.bndel)s.edit=null;D.bened=bnList().filter(x=>x.id!==d.bndel);render(true);await act('deleteBenediction',[d.bndel],'Bénédiction supprimée.')}
+  else if(d.bnfav){const x=bnList().find(y=>y.id===d.bnfav);if(!x)return;x.fav=!x.fav;render(true);await act('setBenedFav',[x.id,x.fav],x.fav?'Ajoutée aux favorites ★':'Retirée des favorites.')}
+  else if(d.bnsort){s.sort=s.sort.k===d.bnsort?{k:d.bnsort,dir:-s.sort.dir}:{k:d.bnsort,dir:d.bnsort==='date'||d.bnsort==='fav'?-1:1};render(true)}
+  else if(d.bnfclear){s.f={fav:'',pers:'',circ:'',q:''};render(true)}
+  else if(d.bnjour){s.jour=!s.jour;render(true)}
+  else if(d.bnread!==undefined){const tx=d.bnread==='compo'?(($('#bnTx')||{}).value||s.tx):d.bntx;if(s.speak===d.bnread){voxStop();s.speak=null;return}
+    if(!window.speechSynthesis){toast('La lecture à voix haute n’est pas disponible sur cet appareil.');return}s.speak=d.bnread;voxSay(tx,()=>{if(bnS().speak===d.bnread)bnS().speak=null})}
+  else if(d.bncopy!==undefined)await bnCopy(d.bncopy)
+  else if(d.bnshare!==undefined){try{await navigator.share({title:'Bénédiction',text:d.bnshare})}catch(_){}}
+  else if(d.bnmgr!==undefined){s.mgr=d.bnmgr;s.edP=null;s.edC=null;render(true);if(s.mgr)setTimeout(()=>$('.bn-mgr')?.scrollIntoView({block:'start',behavior:'smooth'}),0)}
+  else if(d.bnaddp){bnReadEd();s.edP.push({nom:'',appel:'',forme:'tu',benir:'',garder:''});render(true)}
+  else if(d.bndelp!==undefined){bnReadEd();s.edP.splice(+d.bndelp,1);render(true)}
+  else if(d.bnaddc){bnReadEd();s.edC.push({nom:'',benir:'',garder:'',grace:'',paix:''});render(true)}
+  else if(d.bndelc!==undefined){bnReadEd();s.edC.splice(+d.bndelc,1);render(true)}
+  else if(d.bnresetp){s.edP=bnSplit(BN_PERS0,5).map(a=>({nom:a[0],appel:a[1],forme:a[2],benir:a[3],garder:a[4]}));render(true);toast('Liste d’origine remise : touchez « Enregistrer la liste » pour la garder.')}
+  else if(d.bnresetc){s.edC=bnSplit(BN_CIRC0,5).map(a=>({nom:a[0],benir:a[1],garder:a[2],grace:a[3],paix:a[4]}));render(true);toast('Liste d’origine remise : touchez « Enregistrer la liste » pour la garder.')}
+  else if(d.bnsavep){bnReadEd();const L=s.edP.filter(p=>p.nom);if(!L.length){toast('Gardez au moins une personne.');return}const dup=L.find((p,i)=>L.findIndex(q=>norm(q.nom)===norm(p.nom))!==i);if(dup){toast('Deux personnes portent le nom « '+dup.nom+' ».');return}
+    s.mgr='';s.edP=null;if(!s.dirty)s.tx='';await saveSet({benedPersonnes:bnLines(L,['nom','appel','forme','benir','garder'])});toast('Liste des personnes enregistrée.')}
+  else if(d.bnsavec){bnReadEd();const L=s.edC.filter(c=>c.nom);if(!L.length){toast('Gardez au moins une circonstance.');return}const dup=L.find((c,i)=>L.findIndex(q=>norm(q.nom)===norm(c.nom))!==i);if(dup){toast('Deux circonstances portent le nom « '+dup.nom+' ».');return}
+    s.mgr='';s.edC=null;if(!s.dirty)s.tx='';await saveSet({benedCirconstances:bnLines(L,['nom','benir','garder','grace','paix'])});toast('Liste des circonstances enregistrée.')}
+  }catch(err){/* déjà signalé */}
+});
+
 function hdr(){$('#hdrSub').textContent=SET().foyer||'Notre foyer'}
 function render(force){
   if(!D.loaded)return;hdr();
@@ -1248,7 +1410,7 @@ function render(force){
   document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===st.tab));
   const g=$('#gear');if(g)g.classList.toggle('on',st.tab==='reglages');
   $('#pagehead').innerHTML=st.tab==='jour'?vHero():`<div class="pagehead">${ic(TABS[st.tab][1])}<h2>${TABS[st.tab][0]}</h2></div>`;
-  {const v=({jour:vJour,nuit:vNuit,chants:vChants,themes:vThemes,exauces:vExauces,eglise:vEglise,reglages:vReglages}[st.tab]||vJour)();$('#view').innerHTML=xBar()+v}
+  {const v=({jour:vJour,nuit:vNuit,chants:vChants,themes:vThemes,exauces:vExauces,bened:vBened,eglise:vEglise,reglages:vReglages}[st.tab]||vJour)();$('#view').innerHTML=xBar()+v;if(st.tab==='bened')bnAfter()}
   if(keep){const e=keep[0]?document.getElementById(keep[0]):document.querySelector(`[data-aitx="${keep[2]}"]`);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(keep[1],keep[1])}catch(_){}window.scrollTo(0,sy)}}
 }
 function findSubj(id){const s=D.subj[id];return s?[byCode(s.code)||{t:'',c:s.code},s]:[null,null]}
